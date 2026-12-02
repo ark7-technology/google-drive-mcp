@@ -632,6 +632,38 @@ describe('Sheets tools', () => {
       assert.equal(ctx.mocks.sheets.tracker.getCalls('spreadsheets.batchUpdate').length, 0);
     });
 
+    it('deleteSheetDimension deletes rows and says what moved', async () => {
+      const res = await callTool(ctx.client, 'deleteSheetDimension', {
+        spreadsheetId: 'sheet-1', sheetId: 3, dimension: 'ROWS', startIndex: 5, endIndex: 10,
+      });
+      assert.equal(res.isError, false);
+      assert.ok(res.content[0].text!.includes('Deleted 5 rows [5, 10)'));
+      assert.ok(res.content[0].text!.includes('moved up by 5'));
+      const req = ctx.mocks.sheets.tracker.getCalls('spreadsheets.batchUpdate')[0].args[0].requestBody.requests[0];
+      assert.deepEqual(req.deleteDimension, { range: { sheetId: 3, dimension: 'ROWS', startIndex: 5, endIndex: 10 } });
+    });
+
+    it('deleteSheetDimension deletes one column', async () => {
+      const res = await callTool(ctx.client, 'deleteSheetDimension', {
+        spreadsheetId: 'sheet-1', sheetId: 0, dimension: 'COLUMNS', startIndex: 2, endIndex: 3,
+      });
+      assert.equal(res.isError, false);
+      assert.ok(res.content[0].text!.includes('Deleted 1 column [2, 3)'));
+      assert.ok(res.content[0].text!.includes('moved left by 1'));
+    });
+
+    it('deleteSheetDimension refuses an empty or reversed range and a missing dimension', async () => {
+      for (const args of [
+        { spreadsheetId: 'sheet-1', sheetId: 0, dimension: 'ROWS', startIndex: 4, endIndex: 4 },
+        { spreadsheetId: 'sheet-1', sheetId: 0, dimension: 'ROWS', startIndex: 6, endIndex: 4 },
+        { spreadsheetId: 'sheet-1', sheetId: 0, startIndex: 1, endIndex: 2 },
+      ]) {
+        const res = await callTool(ctx.client, 'deleteSheetDimension', args);
+        assert.equal(res.isError, true);
+      }
+      assert.equal(ctx.mocks.sheets.tracker.getCalls('spreadsheets.batchUpdate').length, 0);
+    });
+
     it('hideSheetDimension validation error', async () => {
       const res = await callTool(ctx.client, 'hideSheetDimension', {});
       assert.equal(res.isError, true);

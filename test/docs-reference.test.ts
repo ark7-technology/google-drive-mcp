@@ -298,7 +298,7 @@ describe('Documentation reference', () => {
       'anyOf', 'maxItems',
       // Google API methods and request types
       'batchUpdate', 'updateCells', 'updatePageElementsZOrder', 'tableStartLocation',
-      'insertDate', 'insertPerson', 'insertRichLink', 'moveDimension',
+      'insertDate', 'insertPerson', 'insertRichLink', 'moveDimension', 'deleteDimension',
       // Google API field names
       'byteLength', 'contentUri', 'createdTime', 'dataBase64', 'externalOnly',
       'fileOrganizer', 'fullText', 'hangoutsMeet', 'hiddenByUser', 'horizontalRule',

@@ -98,7 +98,7 @@ const startBeforeEnd = {
   message: "startIndex must be less than endIndex"
 };
 
-/** Shared by hideSheetDimension, showSheetDimension, addDimensionGroup and deleteDimensionGroup. */
+/** Shared by hideSheetDimension, showSheetDimension, deleteSheetDimension, addDimensionGroup and deleteDimensionGroup. */
 const DimensionRangeSchema = z.object(dimensionRangeFields)
   .refine(startBeforeEnd.check, { message: startBeforeEnd.message });
 
@@ -1002,6 +1002,21 @@ export const toolDefinitions: ToolDefinition[] = [
         destinationIndex: { type: "number", description: "0-based index they move to, counted before they are taken out; must be < startIndex or > endIndex" }
       },
       required: ["spreadsheetId", "sheetId", "dimension", "startIndex", "endIndex", "destinationIndex"]
+    }
+  },
+  {
+    name: "deleteSheetDimension",
+    description: "Delete whole rows or columns from a sheet (one spreadsheets.batchUpdate deleteDimension): they are removed with their values, formatting, notes and validation, and what is after them moves up (rows) or left (columns). Formulas elsewhere that refer to cells after them follow; a formula that refers to a deleted cell itself becomes #REF!. Indices are 0-based and the interval is half-open [startIndex, endIndex): to delete spreadsheet rows 6 to 8 (as numbered in the UI), pass startIndex: 5, endIndex: 8. Deleting several separate ranges: go from the last to the first, since each deletion shifts the indices after it. A sheet cannot lose all its rows or all its columns. To empty cells and keep the rows, write empty values instead; to hide them, hideSheetDimension. Undo is in the spreadsheet's version history.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        spreadsheetId: { type: "string", description: "Spreadsheet ID" },
+        sheetId: { type: "number", description: "Sheet ID (from getSpreadsheetInfo / listSheets). The default first sheet is usually 0." },
+        dimension: { type: "string", description: "Delete rows or columns", enum: ["COLUMNS", "ROWS"] },
+        startIndex: { type: "number", description: "0-based index of the first row/column to delete (inclusive)" },
+        endIndex: { type: "number", description: "0-based end index (exclusive); endIndex - startIndex rows/columns are deleted" }
+      },
+      required: ["spreadsheetId", "sheetId", "dimension", "startIndex", "endIndex"]
     }
   },
   {
@@ -2569,6 +2584,22 @@ export async function handleTool(
       const newStart = a.destinationIndex < a.startIndex ? a.destinationIndex : a.destinationIndex - n;
       const what = a.dimension === 'ROWS' ? (n === 1 ? 'row' : 'rows') : (n === 1 ? 'column' : 'columns');
       return { content: [{ type: 'text', text: `Moved ${n} ${what} [${a.startIndex}, ${a.endIndex}) on sheet ${a.sheetId}; they are now at [${newStart}, ${newStart + n}).` }], isError: false };
+    }
+
+    case "deleteSheetDimension": {
+      const validation = DimensionRangeSchema.safeParse(args);
+      if (!validation.success) return errorResponse(validation.error.errors[0].message);
+      const a = validation.data;
+
+      await batchUpdateOne(ctx, a.spreadsheetId, {
+        deleteDimension: {
+          range: dimensionRange(a.sheetId, a.dimension, a.startIndex, a.endIndex),
+        },
+      });
+
+      const n = a.endIndex - a.startIndex;
+      const what = a.dimension === 'ROWS' ? (n === 1 ? 'row' : 'rows') : (n === 1 ? 'column' : 'columns');
+      return { content: [{ type: 'text', text: `Deleted ${n} ${what} [${a.startIndex}, ${a.endIndex}) on sheet ${a.sheetId}; what was after them moved ${a.dimension === 'ROWS' ? 'up' : 'left'} by ${n}.` }], isError: false };
     }
 
     case "hideSheetDimension":

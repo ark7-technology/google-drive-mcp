@@ -1,6 +1,6 @@
 # Tool reference
 
-This server exposes 138 MCP tools across Google Drive, Docs, Sheets, Slides, and Calendar. Tool availability can depend on the granted OAuth scopes. Unless noted otherwise, every tool also accepts the optional top-level `account` parameter described in [Authentication](authentication.md#per-tool-account-selection).
+This server exposes 139 MCP tools across Google Drive, Docs, Sheets, Slides, and Calendar. Tool availability can depend on the granted OAuth scopes. Unless noted otherwise, every tool also accepts the optional top-level `account` parameter described in [Authentication](authentication.md#per-tool-account-selection).
 
 ## Available Tools
 
@@ -575,6 +575,11 @@ different identifiers; neither is accepted as a lock.
   - `dimension`: `COLUMNS` or `ROWS`
   - `startIndex`, `endIndex`: 0-based half-open range to move
   - `destinationIndex`: 0-based index they move to, counted before they are taken out (must be outside `[startIndex, endIndex]`)
+
+- **deleteSheetDimension** - Delete whole rows or columns (what is after them moves up / left)
+  - `spreadsheetId`, `sheetId`: Spreadsheet and sheet IDs
+  - `dimension`: `COLUMNS` or `ROWS`
+  - `startIndex`, `endIndex`: 0-based half-open range to delete
 
 - **hideSheetDimension** - Hide rows or columns
   - `spreadsheetId`, `sheetId`: Spreadsheet and sheet IDs

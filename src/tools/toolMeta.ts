@@ -159,6 +159,7 @@ export const TOOL_META: Record<string, ToolMeta> = {
   autoResizeRows: write(SHEETS_WRITE_SCOPES),
   insertSheetDimension: write(SHEETS_WRITE_SCOPES),
   moveSheetDimension: write(SHEETS_WRITE_SCOPES),
+  deleteSheetDimension: write(SHEETS_WRITE_SCOPES),
   setSheetHidden: write(SHEETS_WRITE_SCOPES),
   hideSheetDimension: write(SHEETS_WRITE_SCOPES),
   showSheetDimension: write(SHEETS_WRITE_SCOPES),
